@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EHV Substation — Digital Twin | SIH 2025</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f2f0eb;
+  --sidebar:#ffffff;
+  --panel:#ffffff;
+  --border:#e4e1d9;
+  --border2:#d0ccc2;
+  --text:#1c1c1c;
+  --text2:#6b6860;
+  --text3:#b0ada6;
+  --green:#2d6a4f;
+  --green2:#52b788;
+  --green3:#d8f3dc;
+  --amber:#c47a00;
+  --amber2:#fff3cd;
+  --red:#c0392b;
+  --red2:#fdecea;
+  --blue:#1d4ed8;
+  --blue2:#dbeafe;
+  --indigo:#4338ca;
+  --sky:#0ea5e9;
+  --head:'DM Sans',sans-serif;
+  --mono:'DM Mono',monospace;
+  --shadow:0 1px 4px rgba(0,0,0,0.08),0 4px 16px rgba(0,0,0,0.06);
+  --shadow2:0 2px 8px rgba(0,0,0,0.12),0 8px 32px rgba(0,0,0,0.08);
+}
+body{font-family:var(--head);background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden;font-size:13px;}
+button{font-family:var(--head);cursor:pointer;border:none;background:none;}
+
+/* ════════════════════════════════
+   SIDEBAR
+════════════════════════════════ */
+.sidebar{
+  width:168px;flex-shrink:0;background:var(--sidebar);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:20;
+  box-shadow:2px 0 8px rgba(0,0,0,0.04);
+}
+.logo-wrap{
+  padding:14px 12px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:9px;
+}
+.logo-icon{
+  width:34px;height:34px;border-radius:9px;background:var(--green);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 8px rgba(45,106,79,0.3);
+}
+.logo-title{font-size:12.5px;font-weight:600;color:var(--text);line-height:1.25;}
+.logo-sub{font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:1px;}
+.nav{flex:1;padding:8px 0;overflow-y:auto;}
+.nav-group-label{
+  font-size:9.5px;font-weight:600;color:var(--text3);letter-spacing:1px;
+  text-transform:uppercase;padding:10px 14px 4px;
+}
+.nav-item{
+  display:flex;align-items:center;gap:9px;padding:8px 14px;
+  cursor:pointer;color:var(--text2);border-left:2px solid transparent;
+  transition:all 0.15s;font-size:12.5px;user-select:none;
+}
+.nav-item:hover{background:#f7f5f1;color:var(--text);}
+.nav-item.active{background:#edf7f1;color:var(--green);border-left-color:var(--green);font-weight:500;}
+.nav-item svg{flex-shrink:0;opacity:0.6;}
+.nav-item.active svg{opacity:1;}
+.sidebar-footer{
+  padding:10px 12px;border-top:1px solid var(--border);
+  font-size:10px;color:var(--text3);font-family:var(--mono);line-height:1.6;
+}
+.sih-tag{
+  display:inline-block;padding:2px 6px;border-radius:4px;
+  background:#fef3c7;color:#92400e;font-size:9px;font-weight:600;letter-spacing:0.5px;
+}
+
+/* ════════════════════════════════
+   MAIN
+════════════════════════════════ */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+
+/* TOP BAR */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:11px 20px;background:var(--bg);border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.topbar-left h1{font-size:19px;font-weight:600;color:var(--text);letter-spacing:-0.3px;}
+.topbar-left p{font-size:11px;color:var(--text2);margin-top:1px;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.sync-badge{
+  display:flex;align-items:center;gap:6px;
+  padding:4px 10px;border-radius:20px;
+  background:var(--green3);border:1px solid rgba(45,106,79,0.2);
+  font-size:10.5px;color:var(--green);font-weight:500;
+}
+.pulse{width:6px;height:6px;border-radius:50%;background:var(--green2);animation:pulse 1.4s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.7)}}
+.clock{font-family:var(--mono);font-size:12px;color:var(--text2);}
+.alarm-btn{
+  display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:8px;
+  background:var(--red2);color:var(--red);font-size:11px;font-weight:600;border:1px solid rgba(192,57,43,0.2);
+}
+
+/* ════════════════════════════════
+   PAGE LAYOUTS
+════════════════════════════════ */
+.page{display:none;flex:1;overflow:hidden;}
+.page.active{display:flex;}
+
+/* ── DIGITAL TWIN PAGE ── */
+#page-twin{flex-direction:row;gap:0;}
+.twin-center{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+.twin-right{width:290px;flex-shrink:0;border-left:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;overflow-y:auto;}
+
+/* 3D Viewer */
+.viewer-wrap{
+  flex:1;position:relative;background:#19271c;overflow:hidden;min-height:0;
+}
+#c3d{width:100%;height:100%;display:block;outline:none;}
+.viewer-overlay-tl{
+  position:absolute;top:12px;left:12px;
+  display:flex;flex-direction:column;gap:6px;pointer-events:none;
+}
+.v-badge{
+  display:flex;align-items:center;gap:6px;
+  background:rgba(0,0,0,0.5);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,0.1);border-radius:6px;
+  padding:4px 10px;font-family:var(--mono);font-size:10px;color:#9de8b0;
+}
+.v-dot{width:6px;height:6px;border-radius:50%;background:#4ade80;animation:pulse 1.2s infinite;}
+.viewer-ctrls{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:5px;}
+.vcbtn{
+  width:30px;height:30px;border-radius:7px;
+  background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.15);
+  color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:all 0.15s;backdrop-filter:blur(6px);
+}
+.vcbtn:hover{background:rgba(255,255,255,0.22);}
+#hoverTip{
+  position:absolute;pointer-events:none;
+  background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,0.12);border-radius:7px;
+  padding:5px 11px;font-size:11px;color:#fff;display:none;
+  font-family:var(--head);
+}
+
+/* Bottom tabs */
+.tabs-strip{display:flex;gap:1px;padding:10px 14px 0;flex-shrink:0;background:var(--bg);}
+.tbtn{
+  padding:6px 16px;border-radius:7px 7px 0 0;font-size:12px;font-weight:500;
+  cursor:pointer;color:var(--text2);background:rgba(0,0,0,0.04);
+  border:1px solid transparent;border-bottom:none;transition:all 0.15s;
+}
+.tbtn.active{background:var(--panel);color:var(--green);border-color:var(--border);box-shadow:0 -2px 0 var(--green) inset;}
+.tabs-body{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:0 8px 8px 8px;padding:12px 14px;flex-shrink:0;
+  margin:0 14px 10px;
+}
+.tpanel{display:none;}
+.tpanel.active{display:block;}
+
+/* Right panel sections */
+.rp-sec{padding:14px;border-bottom:1px solid var(--border);}
+.rp-title{font-size:11px;font-weight:600;color:var(--text);letter-spacing:0.4px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;}
+.rp-title-tag{font-size:9px;color:var(--text3);font-family:var(--mono);font-weight:400;}
+
+/* Selected component */
+.sel-empty{text-align:center;padding:20px 12px;color:var(--text2);font-size:11px;line-height:1.7;}
+.sel-empty-icon{font-size:24px;margin-bottom:6px;opacity:0.25;display:block;}
+.sel-card{display:none;}
+.sel-card.on{display:block;}
+.sel-name{font-size:14px;font-weight:600;margin-bottom:2px;}
+.sel-type{font-size:10px;color:var(--text2);font-family:var(--mono);margin-bottom:8px;}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;margin-bottom:10px;}
+.badge.ok{background:var(--green3);color:var(--green);}
+.badge.warn{background:var(--amber2);color:var(--amber);}
+.badge.fault{background:var(--red2);color:var(--red);}
+.sc-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px;}
+.sc-row:last-child{border-bottom:none;}
+.sc-k{color:var(--text2);}
+.sc-v{font-family:var(--mono);font-weight:500;}
+.sc-v.ok{color:var(--green);}
+.sc-v.warn{color:var(--amber);}
+.sc-v.fault{color:var(--red);}
+
+/* Health grid */
+.health-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.hi-card{background:#f7f5f0;border-radius:7px;padding:9px 10px;}
+.hi-name{font-size:10px;color:var(--text2);margin-bottom:3px;}
+.hi-score{font-size:17px;font-weight:700;font-family:var(--mono);}
+.hi-score.g{color:var(--green);}
+.hi-score.a{color:var(--amber);}
+.hi-score.r{color:var(--red);}
+.hi-bar{height:3px;border-radius:2px;background:#e4e1d9;margin-top:4px;overflow:hidden;}
+.hi-fill{height:100%;border-radius:2px;}
+.hi-fill.g{background:var(--green2);}
+.hi-fill.a{background:var(--amber);}
+.hi-fill.r{background:var(--red);}
+
+/* Fault prediction */
+.fp-item{margin-bottom:9px;}
+.fp-top{display:flex;justify-content:space-between;margin-bottom:3px;font-size:11px;}
+.fp-bar{height:5px;background:#e4e1d9;border-radius:3px;overflow:hidden;}
+.fp-fill{height:100%;border-radius:3px;transition:width 1s ease;}
+
+/* Alerts */
+.al-item{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);align-items:flex-start;}
+.al-item:last-child{border-bottom:none;}
+.al-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:3px;}
+.al-dot.r{background:var(--red);}
+.al-dot.a{background:var(--amber);}
+.al-dot.b{background:var(--blue);}
+.al-dot.g{background:var(--green2);}
+.al-msg{font-size:11px;line-height:1.4;}
+.al-time{font-size:9.5px;color:var(--text3);font-family:var(--mono);margin-top:1px;}
+
+/* Mini metrics */
+.mm-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.mm-card{background:#f7f5f0;border-radius:7px;padding:9px 10px;}
+.mm-lbl{font-size:9.5px;color:var(--text2);margin-bottom:3px;text-transform:uppercase;letter-spacing:0.5px;}
+.mm-val{font-size:15px;font-weight:700;font-family:var(--mono);}
+.mm-val.blue{color:var(--blue);}
+.mm-val.green{color:var(--green2);}
+.mm-val.amber{color:var(--amber);}
+.mm-val.red{color:var(--red);}
+
+/* ── OVERVIEW PAGE ── */
+#page-overview{flex-direction:column;overflow-y:auto;padding:16px;}
+.ov-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+.ov-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 16px;box-shadow:var(--shadow);}
+.ov-label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px;}
+.ov-val{font-size:26px;font-weight:700;font-family:var(--mono);line-height:1;}
+.ov-unit{font-size:11px;color:var(--text2);margin-top:3px;}
+.ov-delta{font-size:10px;margin-top:5px;font-family:var(--mono);}
+.ov-delta.up{color:var(--green2);}
+.ov-delta.dn{color:var(--red);}
+.ov-row2{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:16px;}
+.ov-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+
+/* ── POWER FLOW PAGE ── */
+#page-pf{flex-direction:column;overflow-y:auto;padding:16px;}
+
+/* ── TRANSFORMERS PAGE ── */
+#page-tx{flex-direction:column;overflow-y:auto;padding:16px;}
+.tx-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.tx-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;box-shadow:var(--shadow);}
+.tx-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;}
+.tx-name{font-size:14px;font-weight:600;}
+.tx-type{font-size:10px;color:var(--text2);font-family:var(--mono);}
+.tx-params{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.tp{background:#f7f5f0;border-radius:7px;padding:8px 10px;}
+.tp-k{font-size:9.5px;color:var(--text2);margin-bottom:2px;text-transform:uppercase;letter-spacing:0.5px;}
+.tp-v{font-size:13px;font-weight:600;font-family:var(--mono);}
+.tx-bar-label{font-size:10px;color:var(--text2);margin-bottom:3px;display:flex;justify-content:space-between;}
+.tx-bar{height:6px;background:#e4e1d9;border-radius:3px;overflow:hidden;margin-bottom:8px;}
+.tx-fill{height:100%;border-radius:3px;}
+.tx-fill.g{background:var(--green2);}
+.tx-fill.a{background:var(--amber);}
+.tx-fill.r{background:var(--red);}
+
+/* ── BREAKERS PAGE ── */
+#page-cb{flex-direction:column;overflow-y:auto;padding:16px;}
+.cb-table{background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:hidden;box-shadow:var(--shadow);}
+.cb-table table{width:100%;border-collapse:collapse;}
+.cb-table th{background:#f7f5f0;padding:10px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--text2);border-bottom:1px solid var(--border);}
+.cb-table td{padding:10px 14px;font-size:12px;border-bottom:1px solid var(--border);}
+.cb-table tr:last-child td{border-bottom:none;}
+.cb-table tr:hover td{background:#faf9f7;}
+
+/* ── MAINTENANCE PAGE ── */
+#page-maint{flex-direction:column;overflow-y:auto;padding:16px;}
+.maint-list{background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:hidden;box-shadow:var(--shadow);}
+.maint-item{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--border);}
+.maint-item:last-child{border-bottom:none;}
+.maint-item:hover{background:#faf9f7;}
+.maint-ico{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.maint-info{flex:1;}
+.maint-name{font-weight:500;font-size:13px;}
+.maint-desc{font-size:11px;color:var(--text2);margin-top:1px;}
+.maint-date{font-size:11px;font-family:var(--mono);color:var(--text2);text-align:right;}
+.maint-status{padding:3px 9px;border-radius:20px;font-size:10px;font-weight:600;}
+.maint-status.urg{background:var(--red2);color:var(--red);}
+.maint-status.sched{background:var(--amber2);color:var(--amber);}
+.maint-status.ok{background:var(--green3);color:var(--green);}
+
+/* ── SCADA PAGE ── */
+#page-scada{flex-direction:column;overflow-y:auto;padding:16px;}
+
+/* ── REPORTS PAGE ── */
+#page-rep{flex-direction:column;overflow-y:auto;padding:16px;}
+
+/* ── ENVIRONMENT PAGE ── */
+#page-env{flex-direction:column;overflow-y:auto;padding:16px;}
+
+/* Shared components */
+.section-title{font-size:14px;font-weight:600;margin-bottom:12px;color:var(--text);}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 16px;box-shadow:var(--shadow);}
+
+/* Chart wrapper */
+.chart-wrap{position:relative;}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* Prediction bar colors */
+.fp-fill.high{background:var(--red);}
+.fp-fill.med{background:var(--amber);}
+.fp-fill.low{background:var(--green2);}
+</style>
+</head>
+<body>
+
+<!-- ════ SIDEBAR ════ -->
+<nav class="sidebar">
+  <div class="logo-wrap">
+    <div class="logo-icon">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <rect x="2" y="9" width="5" height="5" rx="1.5" stroke="#fff" stroke-width="1.5" fill="none"/>
+        <rect x="13" y="9" width="5" height="5" rx="1.5" stroke="#fff" stroke-width="1.5" fill="none"/>
+        <line x1="7" y1="11.5" x2="13" y2="11.5" stroke="#fff" stroke-width="1.5"/>
+        <circle cx="10" cy="5" r="2.5" stroke="#86efac" stroke-width="1.5" fill="none"/>
+        <line x1="10" y1="7.5" x2="10" y2="9" stroke="#86efac" stroke-width="1.2"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-title">EHV Substation</div>
+      <div class="logo-sub">400/220 kV</div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <div class="nav-group-label">Monitoring</div>
+    <div class="nav-item active" onclick="gotoPage('twin',this)">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="1" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="1" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="1" y="8" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="8" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/></svg>
+      Digital Twin
+    </div>
+    <div class="nav-item" onclick="gotoPage('overview',this)">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M7 4.5V7l1.5 1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      Overview
+    </div>
+    <div class="nav-item" onclick="gotoPage('pf',this)">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 7h3l2-4.5 3 9 2-4.5h2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Power Flow
+    </div>
+
+    <div class="nav-group-label">Equipment</div>
+    <div class="nav-item" onclick="gotoPage('tx',this)">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="4" width="10" height="7" rx="1" stroke="currentColor" stroke-width="1.3"/><circle cx="7" cy="7.5" r="1.8" stroke="currentColor" stroke-width="1.3"/><path d="M5 2h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      Transformers
+    </div>
+    <div class="nav-item" onclick="gotoPage('cb',this)">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="4" cy="7" r="2" stroke="currentColor" stroke-width="1.3"/><circle cx="10" cy="7" r="2" stroke="currentColor" stroke-width="1.3"/><path d="M6 7h2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="1.5 1"/></svg>
+      Breakers
+    </div>
+    <div class="nav-item" onclick="gotoPage('env',this)">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2C5 5 2 6 2 9a5 5 0 0010 0c0-3-3-4-5-7z" stroke="currentColor" stroke-width="1.3"/></svg>
+      Environment
+    </div>
+
+    <div class="nav-group-label">Operations</div>
+    <div class="nav-item" onclick="gotoPage('maint',this)">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 2L8 3 11 6l-1 1-3-3-3 4.5L5.5 10 10 5.5l1 1 1-1L9 2z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+      Maintenance
+    </div>
+    <div class="nav-item" onclick="gotoPage('scada',this)">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="2" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M4 6h6M4 8.5h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      SCADA
+    </div>
+    <div class="nav-item" onclick="gotoPage('rep',this)">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 12L4.5 5l3 3.5 2-4 2.5 7.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Reports
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <span class="sih-tag">SIH 2025</span><br>
+    Code4Bharat Alpha<br>
+    v3.2.1 · PowerGrid India
+  </div>
+</nav>
+
+<!-- ════ MAIN ════ -->
+<div class="main">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1 id="pageTitle">Digital Twin — Live 3D Model</h1>
+      <p id="pageSubtitle">Real-time substation visualization and analytics</p>
+    </div>
+    <div class="topbar-right">
+      <div class="alarm-btn">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1a4 4 0 014 4v2.5l1 1.5H1L2 7.5V5a4 4 0 014-4zM4.5 10a1.5 1.5 0 003 0" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>
+        3 Alarms
+      </div>
+      <div class="sync-badge"><div class="pulse"></div>Twin Sync · <span id="lag">12ms</span></div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════
+       PAGE: DIGITAL TWIN
+  ════════════════════════════════ -->
+  <div class="page active" id="page-twin">
+    <div class="twin-center">
+      <!-- 3D VIEWER -->
+      <div class="viewer-wrap" id="viewerWrap">
+        <canvas id="c3d" tabindex="0"></canvas>
+        <div class="viewer-overlay-tl">
+          <div class="v-badge"><div class="v-dot"></div>LIVE 3D SYNC</div>
+          <div class="v-badge" style="color:#aaa;font-size:9px;" id="camInfo">θ: 45° φ: 56°</div>
+        </div>
+        <div class="viewer-ctrls">
+          <div class="vcbtn" onclick="resetCam()" title="Reset">⟳</div>
+          <div class="vcbtn" onclick="camZoom(-4)" title="Zoom in">+</div>
+          <div class="vcbtn" onclick="camZoom(4)" title="Zoom out">−</div>
+          <div class="vcbtn" onclick="toggleWire()" title="Wireframe" id="wfBtn">⊞</div>
+        </div>
+        <div id="hoverTip"></div>
+      </div>
+
+      <!-- TABS -->
+      <div class="tabs-strip">
+        <div class="tbtn active" onclick="setTab(this,'perf')">Performance Analysis</div>
+        <div class="tbtn" onclick="setTab(this,'pred')">Predictive Analytics</div>
+        <div class="tbtn" onclick="setTab(this,'diag')">Remote Diagnostics</div>
+      </div>
+      <div class="tabs-body">
+        <!-- Performance -->
+        <div class="tpanel active" id="tpanel-perf">
+          <div style="font-size:12px;font-weight:600;margin-bottom:8px;">Multi-Parameter Performance Tracking</div>
+          <div class="chart-wrap" style="height:88px;"><canvas id="perfChart"></canvas></div>
+          <div style="display:flex;gap:14px;margin-top:6px;font-size:10px;color:var(--text2);font-family:var(--mono);">
+            <span><span style="display:inline-block;width:12px;height:2px;background:#2d6a4f;margin-right:4px;vertical-align:middle;border-radius:1px;"></span>Voltage (pu)</span>
+            <span><span style="display:inline-block;width:12px;height:2px;background:#c47a00;margin-right:4px;vertical-align:middle;border-radius:1px;"></span>Current (/1000 A)</span>
+            <span><span style="display:inline-block;width:12px;height:2px;background:#1d4ed8;margin-right:4px;vertical-align:middle;border-radius:1px;"></span>Load (/10 MW)</span>
+          </div>
+        </div>
+        <!-- Predictive -->
+        <div class="tpanel" id="tpanel-pred">
+          <div style="font-size:12px;font-weight:600;margin-bottom:10px;">AI Fault Prediction — Next 24 Hours</div>
+          <div>
+            <div class="fp-item">
+              <div class="fp-top"><span style="color:var(--text);">CB-7 Insulation Failure <span style="color:var(--red);font-weight:600;">(CRITICAL)</span></span><span style="color:var(--red);font-family:var(--mono);font-weight:600;">87%</span></div>
+              <div class="fp-bar"><div class="fp-fill high" style="width:87%"></div></div>
+            </div>
+            <div class="fp-item">
+              <div class="fp-top"><span style="color:var(--text);">ICT-1 Thermal Overload</span><span style="color:var(--amber);font-family:var(--mono);font-weight:600;">61%</span></div>
+              <div class="fp-bar"><div class="fp-fill med" style="width:61%"></div></div>
+            </div>
+            <div class="fp-item">
+              <div class="fp-top"><span style="color:var(--text);">SR-1 Partial Discharge</span><span style="color:var(--amber);font-family:var(--mono);font-weight:600;">44%</span></div>
+              <div class="fp-bar"><div class="fp-fill med" style="width:44%"></div></div>
+            </div>
+            <div class="fp-item" style="margin-bottom:0">
+              <div class="fp-top"><span style="color:var(--text);">Bus A Isolator Wear</span><span style="color:var(--green2);font-family:var(--mono);font-weight:600;">18%</span></div>
+              <div class="fp-bar"><div class="fp-fill low" style="width:18%"></div></div>
+            </div>
+          </div>
+        </div>
+        <!-- Diagnostics -->
+        <div class="tpanel" id="tpanel-diag">
+          <div style="font-size:12px;font-weight:600;margin-bottom:10px;">Remote Diagnostics — Live Telemetry</div>
+            <h3 id="ai-status" style="color:green; margin-bottom:10px;">
+            AI Status: Loading...
+            </h3>
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;">
+            <div class="tp"><div class="tp-k">400kV Bus</div><div class="tp-v" style="color:var(--blue);" id="dv400">399.8 kV</div></div>
+            <div class="tp"><div class="tp-k">220kV Bus</div><div class="tp-v" style="color:var(--blue);" id="dv220">219.4 kV</div></div>
+            <div class="tp"><div class="tp-k">Frequency</div><div class="tp-v" style="color:var(--green);" id="dfreq">50.02 Hz</div></div>
+            <div class="tp"><div class="tp-k">Load MW</div><div class="tp-v" style="color:var(--amber);" id="dload">842 MW</div></div>
+            <div class="tp"><div class="tp-k">Temp ICT-1</div><div class="tp-v" style="color:var(--red);" id="dtemp">68°C</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="twin-right">
+      <!-- Selected -->
+      <div class="rp-sec">
+        <div class="rp-title">Selected Component <span class="rp-title-tag" id="selTag">none</span></div>
+        <div class="sel-empty" id="selEmpty">
+          <span class="sel-empty-icon">⬡</span>
+          Click on any component in the<br>3D model to view details
+        </div>
+        <div class="sel-card" id="selCard">
+          <div class="badge ok" id="selBadge">OK</div>
+          <div class="sel-name" id="selName">—</div>
+          <div class="sel-type" id="selType">—</div>
+          <div id="selRows"></div>
+        </div>
+      </div>
+
+      <!-- Radar -->
+      <div class="rp-sec">
+        <div class="rp-title">System Health Index</div>
+        <div style="display:flex;justify-content:center;padding:4px 0;">
+          <canvas id="radarChart" width="230" height="200"></canvas>
+        </div>
+      </div>
+
+      <!-- Live telemetry -->
+      <div class="rp-sec">
+        <div class="rp-title">Live Telemetry</div>
+        <div class="mm-grid">
+          <div class="mm-card"><div class="mm-lbl">Voltage 400kV</div><div class="mm-val blue" id="mm1">399.8 kV</div></div>
+          <div class="mm-card"><div class="mm-lbl">Load</div><div class="mm-val green" id="mm2">842 MW</div></div>
+          <div class="mm-card"><div class="mm-lbl">Temp ICT-1</div><div class="mm-val amber" id="mm3">68.0°C</div></div>
+          <div class="mm-card"><div class="mm-lbl">Active Alarms</div><div class="mm-val red">3 Active</div></div>
+        </div>
+      </div>
+
+      <!-- Alerts -->
+      <div class="rp-sec">
+        <div class="rp-title">Live Alerts</div>
+        <div>
+          <div class="al-item"><div class="al-dot r"></div><div><div class="al-msg">CB-7 trip on Feeder-3. Isolation active.</div><div class="al-time">14:32:07 · CRITICAL</div></div></div>
+          <div class="al-item"><div class="al-dot a"></div><div><div class="al-msg">ICT-1 oil temp 68°C — threshold 70°C</div><div class="al-time">14:31:44 · WARNING</div></div></div>
+          <div class="al-item"><div class="al-dot a"></div><div><div class="al-msg">SR-1 partial discharge rising</div><div class="al-time">14:29:12 · WARNING</div></div></div>
+          <div class="al-item"><div class="al-dot b"></div><div><div class="al-msg">AI model retrained — 97.3% accuracy</div><div class="al-time">13:00:00 · INFO</div></div></div>
+          <div class="al-item"><div class="al-dot g"></div><div><div class="al-msg">Digital twin sync verified — 12ms</div><div class="al-time">12:45:30 · INFO</div></div></div>
+        </div>
+      </div>
+
+      <!-- Health -->
+      <div class="rp-sec">
+        <div class="rp-title">Equipment Health Index</div>
+        <div class="health-grid">
+          <div class="hi-card"><div class="hi-name">ICT-1</div><div class="hi-score a">73</div><div class="hi-bar"><div class="hi-fill a" style="width:73%"></div></div></div>
+          <div class="hi-card"><div class="hi-name">ICT-2</div><div class="hi-score g">91</div><div class="hi-bar"><div class="hi-fill g" style="width:91%"></div></div></div>
+          <div class="hi-card"><div class="hi-name">CB-7</div><div class="hi-score r">24</div><div class="hi-bar"><div class="hi-fill r" style="width:24%"></div></div></div>
+          <div class="hi-card"><div class="hi-name">400kV Bus A</div><div class="hi-score g">96</div><div class="hi-bar"><div class="hi-fill g" style="width:96%"></div></div></div>
+          <div class="hi-card"><div class="hi-name">SR-1 Reactor</div><div class="hi-score a">67</div><div class="hi-bar"><div class="hi-fill a" style="width:67%"></div></div></div>
+          <div class="hi-card"><div class="hi-name">220kV Bus C</div><div class="hi-score g">88</div><div class="hi-bar"><div class="hi-fill g" style="width:88%"></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ PAGE: OVERVIEW ════ -->
+  <div class="page" id="page-overview">
+    <div class="ov-grid">
+      <div class="ov-card" style="border-top:3px solid var(--blue);"><div class="ov-label">Total Load</div><div class="ov-val" style="color:var(--blue);" id="ov-load">842</div><div class="ov-unit">MW</div><div class="ov-delta up">↑ +2.3% vs yesterday</div></div>
+      <div class="ov-card" style="border-top:3px solid var(--green2);"><div class="ov-label">System Voltage</div><div class="ov-val" style="color:var(--green);">399.8</div><div class="ov-unit">kV (99.95% nominal)</div><div class="ov-delta up">↑ Within limits</div></div>
+      <div class="ov-card" style="border-top:3px solid var(--amber);"><div class="ov-label">Active Alarms</div><div class="ov-val" style="color:var(--amber);">3</div><div class="ov-unit">Faults / Warnings</div><div class="ov-delta dn">↑ CB-7 critical</div></div>
+      <div class="ov-card" style="border-top:3px solid var(--green);"><div class="ov-label">System Uptime</div><div class="ov-val" style="color:var(--green);">99.97</div><div class="ov-unit">% this month</div><div class="ov-delta up">↑ Above target</div></div>
+    </div>
+    <div class="ov-row2">
+      <div class="card">
+        <div class="section-title">24-Hour Load Profile</div>
+        <div class="chart-wrap" style="height:200px;"><canvas id="loadChart24"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="section-title">System Health Index</div>
+        <div style="display:flex;justify-content:center;"><canvas id="radarOv" width="220" height="200"></canvas></div>
+      </div>
+    </div>
+    <div class="ov-row3">
+      <div class="card">
+        <div class="section-title">Power Generation Mix</div>
+        <div class="chart-wrap" style="height:140px;"><canvas id="genChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Voltage Deviation</div>
+        <div class="chart-wrap" style="height:140px;"><canvas id="voltChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Reactive Power</div>
+        <div class="chart-wrap" style="height:140px;"><canvas id="reactChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ PAGE: POWER FLOW ════ -->
+  <div class="page" id="page-pf">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+      <div class="card">
+        <div class="section-title">Single Line Diagram — Power Flow</div>
+        <svg viewBox="0 0 500 280" width="100%" style="font-family:var(--mono);">
+          <rect width="500" height="280" fill="#f7f5f0" rx="8"/>
+          <!-- 400kV Bus -->
+          <line x1="30" y1="60" x2="470" y2="60" stroke="#1d4ed8" stroke-width="3"/>
+          <text x="250" y="50" fill="#1d4ed8" font-size="10" text-anchor="middle" font-weight="600">400 kV BUS A</text>
+          <!-- Sources -->
+          <line x1="80" y1="20" x2="80" y2="60" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="5 3"/>
+          <rect x="50" y="8" width="60" height="14" rx="3" fill="#dbeafe"/>
+          <text x="80" y="18" fill="#1d4ed8" font-size="9" text-anchor="middle">LINE L1</text>
+          <line x1="200" y1="20" x2="200" y2="60" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="5 3"/>
+          <rect x="170" y="8" width="60" height="14" rx="3" fill="#dbeafe"/>
+          <text x="200" y="18" fill="#1d4ed8" font-size="9" text-anchor="middle">LINE L2</text>
+          <!-- ICT1 (warn) -->
+          <line x1="140" y1="60" x2="140" y2="90" stroke="#c47a00" stroke-width="1.5"/>
+          <circle cx="140" cy="98" r="9" fill="none" stroke="#c47a00" stroke-width="2"/>
+          <circle cx="140" cy="112" r="9" fill="none" stroke="#c47a00" stroke-width="2"/>
+          <text x="155" y="102" fill="#c47a00" font-size="8.5">ICT-1 ⚠</text>
+          <line x1="140" y1="121" x2="140" y2="150" stroke="#c47a00" stroke-width="1.5" stroke-dasharray="4 2"/>
+          <!-- ICT2 (ok) -->
+          <line x1="310" y1="60" x2="310" y2="90" stroke="#2d6a4f" stroke-width="1.5"/>
+          <circle cx="310" cy="98" r="9" fill="none" stroke="#2d6a4f" stroke-width="2"/>
+          <circle cx="310" cy="112" r="9" fill="none" stroke="#2d6a4f" stroke-width="2"/>
+          <text x="325" y="102" fill="#2d6a4f" font-size="8.5">ICT-2 ✓</text>
+          <line x1="310" y1="121" x2="310" y2="150" stroke="#2d6a4f" stroke-width="1.5"/>
+          <!-- CB7 fault -->
+          <line x1="380" y1="60" x2="380" y2="78" stroke="#c0392b" stroke-width="2"/>
+          <rect x="368" y="76" width="24" height="16" rx="3" fill="#fdecea" stroke="#c0392b" stroke-width="1.5"/>
+          <text x="380" y="87" fill="#c0392b" font-size="9" text-anchor="middle">CB7✕</text>
+          <text x="380" y="102" fill="#c0392b" font-size="8" text-anchor="middle">TRIP</text>
+          <!-- 220kV Bus -->
+          <line x1="30" y1="165" x2="470" y2="165" stroke="#2d6a4f" stroke-width="2.5"/>
+          <text x="250" y="155" fill="#2d6a4f" font-size="10" text-anchor="middle" font-weight="600">220 kV BUS C</text>
+          <line x1="140" y1="150" x2="140" y2="165" stroke="#c47a00" stroke-width="1.5" stroke-dasharray="4 2"/>
+          <line x1="310" y1="150" x2="310" y2="165" stroke="#2d6a4f" stroke-width="1.5"/>
+          <!-- Feeders -->
+          <line x1="90" y1="165" x2="90" y2="185" stroke="#2d6a4f" stroke-width="1.5"/>
+          <rect x="72" y="184" width="36" height="14" rx="3" fill="#d8f3dc"/>
+          <text x="90" y="194" fill="#2d6a4f" font-size="8.5" text-anchor="middle">FDR-1</text>
+          <line x1="200" y1="165" x2="200" y2="185" stroke="#2d6a4f" stroke-width="1.5"/>
+          <rect x="182" y="184" width="36" height="14" rx="3" fill="#d8f3dc"/>
+          <text x="200" y="194" fill="#2d6a4f" font-size="8.5" text-anchor="middle">FDR-2</text>
+          <line x1="400" y1="165" x2="400" y2="185" stroke="#2d6a4f" stroke-width="1.5"/>
+          <rect x="382" y="184" width="36" height="14" rx="3" fill="#d8f3dc"/>
+          <text x="400" y="194" fill="#2d6a4f" font-size="8.5" text-anchor="middle">FDR-4</text>
+          <!-- SR-1 -->
+          <line x1="450" y1="60" x2="450" y2="78" stroke="#c47a00" stroke-width="1.5"/>
+          <rect x="436" y="77" width="28" height="18" rx="3" fill="#fff3cd" stroke="#c47a00" stroke-width="1"/>
+          <text x="450" y="89" fill="#c47a00" font-size="8.5" text-anchor="middle">SR-1</text>
+          <!-- Flow arrows -->
+          <text x="250" y="240" fill="#6b6860" font-size="9" text-anchor="middle">Flow: 842 MW / 214 MVAR · PF: 0.987 lag · f: 50.02 Hz</text>
+        </svg>
+      </div>
+      <div class="card">
+        <div class="section-title">Load Flow Summary</div>
+        <div class="chart-wrap" style="height:240px;"><canvas id="pfBar"></canvas></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;">
+      <div class="card"><div class="section-title">Voltage Profile</div><div class="chart-wrap" style="height:130px;"><canvas id="vpChart"></canvas></div></div>
+      <div class="card"><div class="section-title">Current Loading</div><div class="chart-wrap" style="height:130px;"><canvas id="clChart"></canvas></div></div>
+      <div class="card"><div class="section-title">Loss Analysis</div><div class="chart-wrap" style="height:130px;"><canvas id="lossChart"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- ════ PAGE: TRANSFORMERS ════ -->
+  <div class="page" id="page-tx">
+    <div class="tx-grid">
+      <div class="tx-card">
+        <div class="tx-header"><div><div class="tx-name">ICT-1 (400/220 kV)</div><div class="tx-type">Inter-Connecting Transformer</div></div><div class="badge warn">Warning</div></div>
+        <div class="tx-params">
+          <div class="tp"><div class="tp-k">Rating</div><div class="tp-v">315 MVA</div></div>
+          <div class="tp"><div class="tp-k">Voltage</div><div class="tp-v">400/220 kV</div></div>
+          <div class="tp"><div class="tp-k">Current</div><div class="tp-v" style="color:var(--amber);">487 A</div></div>
+          <div class="tp"><div class="tp-k">Oil Temp</div><div class="tp-v" style="color:var(--red);">68°C</div></div>
+          <div class="tp"><div class="tp-k">Winding Temp</div><div class="tp-v" style="color:var(--amber);">74°C</div></div>
+          <div class="tp"><div class="tp-k">Load %</div><div class="tp-v" style="color:var(--amber);">77%</div></div>
+        </div>
+        <div class="tx-bar-label"><span>Loading</span><span style="color:var(--amber);">77%</span></div>
+        <div class="tx-bar"><div class="tx-fill a" style="width:77%"></div></div>
+        <div class="tx-bar-label"><span>Oil Temp</span><span style="color:var(--red);">68/80°C</span></div>
+        <div class="tx-bar"><div class="tx-fill r" style="width:85%"></div></div>
+        <div class="tx-bar-label"><span>Health Index</span><span style="color:var(--amber);">73%</span></div>
+        <div class="tx-bar"><div class="tx-fill a" style="width:73%"></div></div>
+      </div>
+      <div class="tx-card">
+        <div class="tx-header"><div><div class="tx-name">ICT-2 (400/220 kV)</div><div class="tx-type">Inter-Connecting Transformer</div></div><div class="badge ok">Normal</div></div>
+        <div class="tx-params">
+          <div class="tp"><div class="tp-k">Rating</div><div class="tp-v">315 MVA</div></div>
+          <div class="tp"><div class="tp-k">Voltage</div><div class="tp-v">400/220 kV</div></div>
+          <div class="tp"><div class="tp-k">Current</div><div class="tp-v" style="color:var(--green);">385 A</div></div>
+          <div class="tp"><div class="tp-k">Oil Temp</div><div class="tp-v" style="color:var(--green);">54°C</div></div>
+          <div class="tp"><div class="tp-k">Winding Temp</div><div class="tp-v" style="color:var(--green);">61°C</div></div>
+          <div class="tp"><div class="tp-k">Load %</div><div class="tp-v" style="color:var(--green);">61%</div></div>
+        </div>
+        <div class="tx-bar-label"><span>Loading</span><span style="color:var(--green);">61%</span></div>
+        <div class="tx-bar"><div class="tx-fill g" style="width:61%"></div></div>
+        <div class="tx-bar-label"><span>Oil Temp</span><span style="color:var(--green);">54/80°C</span></div>
+        <div class="tx-bar"><div class="tx-fill g" style="width:67%"></div></div>
+        <div class="tx-bar-label"><span>Health Index</span><span style="color:var(--green);">91%</span></div>
+        <div class="tx-bar"><div class="tx-fill g" style="width:91%"></div></div>
+      </div>
+      <div class="tx-card">
+        <div class="tx-header"><div><div class="tx-name">400 kV Main Transformer (MT-1)</div><div class="tx-type">Power Transformer</div></div><div class="badge ok">Normal</div></div>
+        <div class="tx-params">
+          <div class="tp"><div class="tp-k">Rating</div><div class="tp-v">500 MVA</div></div>
+          <div class="tp"><div class="tp-k">Voltage</div><div class="tp-v">400 kV</div></div>
+          <div class="tp"><div class="tp-k">Current</div><div class="tp-v" style="color:var(--green);">320 A</div></div>
+          <div class="tp"><div class="tp-k">Oil Temp</div><div class="tp-v" style="color:var(--green);">51°C</div></div>
+          <div class="tp"><div class="tp-k">Impedance</div><div class="tp-v">12.5%</div></div>
+          <div class="tp"><div class="tp-k">Load %</div><div class="tp-v" style="color:var(--green);">54%</div></div>
+        </div>
+        <div class="tx-bar-label"><span>Loading</span><span style="color:var(--green);">54%</span></div>
+        <div class="tx-bar"><div class="tx-fill g" style="width:54%"></div></div>
+        <div class="tx-bar-label"><span>Oil Temp</span><span style="color:var(--green);">51/80°C</span></div>
+        <div class="tx-bar"><div class="tx-fill g" style="width:64%"></div></div>
+        <div class="tx-bar-label"><span>Health Index</span><span style="color:var(--green);">94%</span></div>
+        <div class="tx-bar"><div class="tx-fill g" style="width:94%"></div></div>
+      </div>
+      <div class="tx-card">
+        <div class="tx-header"><div><div class="tx-name">SR-1 Shunt Reactor</div><div class="tx-type">Reactive Compensation</div></div><div class="badge warn">Warning</div></div>
+        <div class="tx-params">
+          <div class="tp"><div class="tp-k">Rating</div><div class="tp-v">50 MVAR</div></div>
+          <div class="tp"><div class="tp-k">Voltage</div><div class="tp-v">400 kV</div></div>
+          <div class="tp"><div class="tp-k">Current</div><div class="tp-v" style="color:var(--amber);">120 A</div></div>
+          <div class="tp"><div class="tp-k">Temp</div><div class="tp-v" style="color:var(--amber);">62°C</div></div>
+          <div class="tp"><div class="tp-k">PD Count</div><div class="tp-v" style="color:var(--red);">14/min</div></div>
+          <div class="tp"><div class="tp-k">Load %</div><div class="tp-v" style="color:var(--amber);">60%</div></div>
+        </div>
+        <div class="tx-bar-label"><span>Loading</span><span style="color:var(--amber);">60%</span></div>
+        <div class="tx-bar"><div class="tx-fill a" style="width:60%"></div></div>
+        <div class="tx-bar-label"><span>Temperature</span><span style="color:var(--amber);">62/80°C</span></div>
+        <div class="tx-bar"><div class="tx-fill a" style="width:77%"></div></div>
+        <div class="tx-bar-label"><span>Health Index</span><span style="color:var(--amber);">67%</span></div>
+        <div class="tx-bar"><div class="tx-fill a" style="width:67%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ PAGE: BREAKERS ════ -->
+  <div class="page" id="page-cb">
+    <div class="section-title">Circuit Breaker Status — All Bays</div>
+    <div class="cb-table">
+      <table>
+        <thead><tr><th>CB ID</th><th>Location</th><th>Type</th><th>Status</th><th>Voltage</th><th>Current</th><th>Last Trip</th><th>Health</th><th>Action</th></tr></thead>
+        <tbody id="cbTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ════ PAGE: ENVIRONMENT ════ -->
+  <div class="page" id="page-env">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;">
+      <div class="card" style="border-top:3px solid var(--sky);"><div class="ov-label">Ambient Temp</div><div class="ov-val" style="color:var(--sky);">38</div><div class="ov-unit">°C · High</div></div>
+      <div class="card" style="border-top:3px solid var(--blue);"><div class="ov-label">Humidity</div><div class="ov-val" style="color:var(--blue);">72</div><div class="ov-unit">% RH</div></div>
+      <div class="card" style="border-top:3px solid var(--green);"><div class="ov-label">Wind Speed</div><div class="ov-val" style="color:var(--green);">14</div><div class="ov-unit">km/h</div></div>
+      <div class="card" style="border-top:3px solid var(--amber);"><div class="ov-label">Pollution Level</div><div class="ov-val" style="color:var(--amber);">2</div><div class="ov-unit">SPS (Medium)</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;">
+      <div class="card"><div class="section-title">Temperature Trend (24h)</div><div class="chart-wrap" style="height:180px;"><canvas id="tempChart"></canvas></div></div>
+      <div class="card"><div class="section-title">Environmental Index</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+        <div><div class="tx-bar-label"><span>Air Quality</span><span style="color:var(--green);">Good</span></div><div class="tx-bar"><div class="tx-fill g" style="width:80%"></div></div></div>
+        <div><div class="tx-bar-label"><span>Humidity Risk</span><span style="color:var(--amber);">Medium</span></div><div class="tx-bar"><div class="tx-fill a" style="width:72%"></div></div></div>
+        <div><div class="tx-bar-label"><span>Pollution Risk</span><span style="color:var(--amber);">Medium</span></div><div class="tx-bar"><div class="tx-fill a" style="width:60%"></div></div></div>
+        <div><div class="tx-bar-label"><span>Wind Load</span><span style="color:var(--green);">Low</span></div><div class="tx-bar"><div class="tx-fill g" style="width:28%"></div></div></div>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- ════ PAGE: MAINTENANCE ════ -->
+  <div class="page" id="page-maint">
+    <div class="section-title">Maintenance Schedule & Work Orders</div>
+    <div class="maint-list">
+      <div class="maint-item"><div class="maint-ico" style="background:#fdecea;">🔧</div><div class="maint-info"><div class="maint-name">CB-7 Replacement — Feeder-3</div><div class="maint-desc">Contact failure — immediate replacement required</div></div><div class="maint-date">Today · 16:00</div><div class="maint-status urg">Urgent</div></div>
+      <div class="maint-item"><div class="maint-ico" style="background:#fff3cd;">🌡️</div><div class="maint-info"><div class="maint-name">ICT-1 Oil Sampling</div><div class="maint-desc">Thermal overload risk — oil DGA analysis needed</div></div><div class="maint-date">Tomorrow · 09:00</div><div class="maint-status sched">Scheduled</div></div>
+      <div class="maint-item"><div class="maint-ico" style="background:#fff3cd;">⚡</div><div class="maint-info"><div class="maint-name">SR-1 Partial Discharge Test</div><div class="maint-desc">PD count elevated — UHF sensor inspection</div></div><div class="maint-date">Apr 3 · 10:00</div><div class="maint-status sched">Scheduled</div></div>
+      <div class="maint-item"><div class="maint-ico" style="background:#d8f3dc;">🔍</div><div class="maint-info"><div class="maint-name">Bus A Isolator Inspection</div><div class="maint-desc">Routine vibration analysis and contact check</div></div><div class="maint-date">Apr 10 · 08:00</div><div class="maint-status ok">Planned</div></div>
+      <div class="maint-item"><div class="maint-ico" style="background:#d8f3dc;">📋</div><div class="maint-info"><div class="maint-name">ICT-2 Annual Maintenance</div><div class="maint-desc">Scheduled annual preventive maintenance</div></div><div class="maint-date">Apr 20 · 09:00</div><div class="maint-status ok">Planned</div></div>
+      <div class="maint-item"><div class="maint-ico" style="background:#d8f3dc;">🏗️</div><div class="maint-info"><div class="maint-name">400 kV Bus Thermography</div><div class="maint-desc">Infrared thermography survey — all connections</div></div><div class="maint-date">May 5 · 07:00</div><div class="maint-status ok">Planned</div></div>
+    </div>
+  </div>
+
+  <!-- ════ PAGE: SCADA ════ -->
+  <div class="page" id="page-scada">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px;">
+      <div class="card" style="border-top:3px solid var(--blue);"><div class="ov-label">Active Points</div><div class="ov-val" style="color:var(--blue);">2,847</div><div class="ov-unit">Telemetry data points</div></div>
+      <div class="card" style="border-top:3px solid var(--green);"><div class="ov-label">Scan Rate</div><div class="ov-val" style="color:var(--green);">100</div><div class="ov-unit">ms cycle time</div></div>
+      <div class="card" style="border-top:3px solid var(--amber);"><div class="ov-label">Comm Errors</div><div class="ov-val" style="color:var(--amber);">0</div><div class="ov-unit">Last 24h</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div class="card">
+        <div class="section-title">Real-time Measurements</div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead><tr style="background:#f7f5f0;"><th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);">Point</th><th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);">Value</th><th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);">Quality</th></tr></thead>
+          <tbody>
+            <tr><td style="padding:7px 10px;border-bottom:1px solid var(--border);">V_400kV_BusA</td><td style="padding:7px 10px;border-bottom:1px solid var(--border);font-family:var(--mono);color:var(--green);" id="sc1">399.8 kV</td><td style="padding:7px 10px;border-bottom:1px solid var(--border);"><span class="badge ok" style="margin:0;font-size:9px;">GOOD</span></td></tr>
+            <tr><td style="padding:7px 10px;border-bottom:1px solid var(--border);">V_220kV_BusC</td><td style="padding:7px 10px;border-bottom:1px solid var(--border);font-family:var(--mono);color:var(--green);" id="sc2">219.4 kV</td><td style="padding:7px 10px;border-bottom:1px solid var(--border);"><span class="badge ok" style="margin:0;font-size:9px;">GOOD</span></td></tr>
+            <tr><td style="padding:7px 10px;border-bottom:1px solid var(--border);">I_ICT1_HV</td><td style="padding:7px 10px;border-bottom:1px solid var(--border);font-family:var(--mono);color:var(--amber);" id="sc3">487 A</td><td style="padding:7px 10px;border-bottom:1px solid var(--border);"><span class="badge warn" style="margin:0;font-size:9px;">WARN</span></td></tr>
+            <tr><td style="padding:7px 10px;border-bottom:1px solid var(--border);">FREQ_SYS</td><td style="padding:7px 10px;border-bottom:1px solid var(--border);font-family:var(--mono);color:var(--green);" id="sc4">50.02 Hz</td><td style="padding:7px 10px;border-bottom:1px solid var(--border);"><span class="badge ok" style="margin:0;font-size:9px;">GOOD</span></td></tr>
+            <tr><td style="padding:7px 10px;border-bottom:1px solid var(--border);">P_TOTAL_MW</td><td style="padding:7px 10px;border-bottom:1px solid var(--border);font-family:var(--mono);" id="sc5">842 MW</td><td style="padding:7px 10px;border-bottom:1px solid var(--border);"><span class="badge ok" style="margin:0;font-size:9px;">GOOD</span></td></tr>
+            <tr><td style="padding:7px 10px;border-bottom:1px solid var(--border);">CB7_STATUS</td><td style="padding:7px 10px;border-bottom:1px solid var(--border);font-family:var(--mono);color:var(--red);">TRIP</td><td style="padding:7px 10px;border-bottom:1px solid var(--border);"><span class="badge fault" style="margin:0;font-size:9px;">FAULT</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="section-title">Communication Status</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#f7f5f0;border-radius:7px;">
+            <span style="font-size:12px;">IED — Bay 1 Protection</span><span class="badge ok" style="margin:0;">Online</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#f7f5f0;border-radius:7px;">
+            <span style="font-size:12px;">IED — Bay 2 Protection</span><span class="badge ok" style="margin:0;">Online</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#fdecea;border-radius:7px;">
+            <span style="font-size:12px;">IED — CB-7 Bay</span><span class="badge fault" style="margin:0;">Trip Signal</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#f7f5f0;border-radius:7px;">
+            <span style="font-size:12px;">RTU — Control Centre</span><span class="badge ok" style="margin:0;">Online</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#f7f5f0;border-radius:7px;">
+            <span style="font-size:12px;">PMU — 400 kV Bus</span><span class="badge ok" style="margin:0;">Online</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ PAGE: REPORTS ════ -->
+  <div class="page" id="page-rep">
+    <div class="section-title">Generated Reports</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px;">
+      <div class="card" style="cursor:pointer;" onclick="">
+        <div style="font-size:28px;margin-bottom:8px;">📊</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:4px;">Daily Load Report</div>
+        <div style="font-size:11px;color:var(--text2);">Generated today at 00:05</div>
+        <div class="badge ok" style="margin-top:8px;">Ready</div>
+      </div>
+      <div class="card" style="cursor:pointer;">
+        <div style="font-size:28px;margin-bottom:8px;">⚡</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:4px;">Fault Analysis Report</div>
+        <div style="font-size:11px;color:var(--text2);">CB-7 trip — March 31, 2026</div>
+        <div class="badge fault" style="margin-top:8px;">Action Required</div>
+      </div>
+      <div class="card" style="cursor:pointer;">
+        <div style="font-size:28px;margin-bottom:8px;">🤖</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:4px;">AI Prediction Report</div>
+        <div style="font-size:11px;color:var(--text2);">Next 7 days forecast</div>
+        <div class="badge ok" style="margin-top:8px;">Ready</div>
+      </div>
+      <div class="card" style="cursor:pointer;">
+        <div style="font-size:28px;margin-bottom:8px;">🛡️</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:4px;">Protection Settings</div>
+        <div style="font-size:11px;color:var(--text2);">Relay coordination report</div>
+        <div class="badge ok" style="margin-top:8px;">Ready</div>
+      </div>
+      <div class="card" style="cursor:pointer;">
+        <div style="font-size:28px;margin-bottom:8px;">📋</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:4px;">Maintenance Log</div>
+        <div style="font-size:11px;color:var(--text2);">Last 30 days activity</div>
+        <div class="badge ok" style="margin-top:8px;">Ready</div>
+      </div>
+      <div class="card" style="cursor:pointer;">
+        <div style="font-size:28px;margin-bottom:8px;">🌱</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:4px;">Energy Efficiency</div>
+        <div style="font-size:11px;color:var(--text2);">Monthly sustainability metrics</div>
+        <div class="badge ok" style="margin-top:8px;">Ready</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">Monthly Performance Trend</div>
+      <div class="chart-wrap" style="height:160px;"><canvas id="repChart"></canvas></div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ════════════════════════════════
+     THREE.JS + CHART.JS
+════════════════════════════════ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+
+// ══════════════════════════════════════════════════════
+// PAGE NAVIGATION
+// ══════════════════════════════════════════════════════
+const pageTitles = {
+  twin: ['Digital Twin — Live 3D Model','Real-time substation visualization and analytics'],
+  overview: ['System Overview','Key performance indicators and system status'],
+  pf: ['Power Flow Analysis','Load flow, voltage profile and line loading'],
+  tx: ['Transformers','ICT and power transformer monitoring'],
+  cb: ['Circuit Breakers','Breaker status, operations and health'],
+  env: ['Environment Monitoring','Ambient conditions affecting substation operation'],
+  maint: ['Maintenance','Scheduled and urgent work orders'],
+  scada: ['SCADA Interface','Real-time telemetry and IED communications'],
+  rep: ['Reports','Generated analytical and operational reports']
+};
+
+function gotoPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+  const t = pageTitles[id];
+  document.getElementById('pageTitle').textContent = t[0];
+  document.getElementById('pageSubtitle').textContent = t[1];
+  // lazy init charts
+  if(id==='overview') initOverviewCharts();
+  if(id==='pf') initPFCharts();
+  if(id==='env') initEnvCharts();
+  if(id==='rep') initRepChart();
+}
+
+// ══════════════════════════════════════════════════════
+// THREE.JS 3D SUBSTATION
+// ══════════════════════════════════════════════════════
+const wrap = document.getElementById('viewerWrap');
+const canvas3d = document.getElementById('c3d');
+const renderer = new THREE.WebGLRenderer({canvas: canvas3d, antialias: true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x19271c);
+scene.fog = new THREE.FogExp2(0x19271c, 0.018);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
+let sph = {theta: Math.PI/4, phi: 1.1, r: 48};
+
+// LIGHTS
+scene.add(new THREE.AmbientLight(0x8fbfa0, 0.8));
+const sun = new THREE.DirectionalLight(0xfff8e8, 1.3);
+sun.position.set(25, 35, 20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 0.5;
+sun.shadow.camera.far = 150;
+sun.shadow.camera.left = -40; sun.shadow.camera.right = 40;
+sun.shadow.camera.top = 40; sun.shadow.camera.bottom = -40;
+scene.add(sun);
+scene.add(new THREE.DirectionalLight(0x4488ff, 0.25).position.set(-20, 10, -15));
+const hemi = new THREE.HemisphereLight(0x87ceeb, 0x2d4a32, 0.4);
+scene.add(hemi);
+
+// GROUND
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(80, 80),
+  new THREE.MeshLambertMaterial({color: 0x2d4a32})
+);
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Roads / paths
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(4, 70),
+  new THREE.MeshLambertMaterial({color: 0x3a3a3a})
+);
+road.rotation.x = -Math.PI/2;
+road.position.set(0, 0.01, 0);
+scene.add(road);
+const road2 = new THREE.Mesh(
+  new THREE.PlaneGeometry(70, 4),
+  new THREE.MeshLambertMaterial({color: 0x3a3a3a})
+);
+road2.rotation.x = -Math.PI/2;
+road2.position.set(0, 0.01, 0);
+scene.add(road2);
+
+// Grid
+const grid = new THREE.GridHelper(80, 40, 0x3d6040, 0x3d6040);
+grid.material.opacity = 0.35;
+grid.material.transparent = true;
+scene.add(grid);
+
+// Clickables
+const clickables = [];
+let wireframeMode = false;
+const allMeshes = [];
+
+function mesh(geo, mat, x, y, z, name, data) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  m.userData = {name, data};
+  scene.add(m);
+  clickables.push(m);
+  allMeshes.push(m);
+  return m;
+}
+
+function box(w,h,d){return new THREE.BoxGeometry(w,h,d);}
+function cyl(rt,rb,h,s=12){return new THREE.CylinderGeometry(rt,rb,h,s);}
+function mat(color, rough=0.8, metal=0){
+  return new THREE.MeshStandardMaterial({color, roughness:rough, metalness:metal});
+}
+
+// ── Transformers ──
+mesh(box(4,3,5), mat(0x2563eb,0.6,0.3), -7, 1.5, -3, 'ICT-2 (400/220 kV)', {status:'Normal',voltage:'220/400 kV',current:'385 A',temp:'54°C',health:'91%',type:'ICT Transformer'});
+mesh(box(4,3,5), mat(0xe07a00,0.6,0.2), -7, 1.5, 5, 'ICT-1 (400/220 kV)', {status:'Warning',voltage:'220/400 kV',current:'487 A',temp:'68°C',health:'73%',type:'ICT Transformer'});
+mesh(box(5,3.5,6), mat(0xb060c0,0.5,0.3), 3, 1.75, -10, '400kV Main Transformer', {status:'Normal',voltage:'400 kV',current:'320 A',temp:'51°C',health:'94%',type:'Power Transformer'});
+
+// Radiators on transformers
+for(let i=-1;i<=1;i++){
+  const rad = new THREE.Mesh(box(0.2,2.5,0.5), mat(0x1a4ed0,0.7,0.4));
+  rad.position.set(-5+i*0.4, 1.2, -3);
+  scene.add(rad);
+  const rad2 = new THREE.Mesh(box(0.2,2.5,0.5), mat(0xc07000,0.7,0.4));
+  rad2.position.set(-5+i*0.4, 1.2, 5);
+  scene.add(rad2);
+}
+
+// ── Bushings on transformers ──
+[[0,3.5,0],[1.2,3.5,0],[-1.2,3.5,0]].forEach(([dx,dy,dz])=>{
+  const bsh = new THREE.Mesh(cyl(0.12,0.18,1.5), mat(0xeeeedd,0.3));
+  bsh.position.set(-7+dx, dy, -3+dz);
+  scene.add(bsh);
+  const bsh2 = new THREE.Mesh(cyl(0.12,0.18,1.5), mat(0xeeeedd,0.3));
+  bsh2.position.set(-7+dx, dy, 5+dz);
+  scene.add(bsh2);
+});
+
+// ── Circuit Breakers ──
+const cbData = [
+  {x:-3,z:-1,n:'CB-1',s:'Closed'},{x:-1,z:-1,n:'CB-2',s:'Closed'},
+  {x:1,z:-1,n:'CB-3',s:'Closed'},{x:3,z:-1,n:'CB-4',s:'Closed'},
+  {x:-3,z:1,n:'CB-5',s:'Closed'},{x:-1,z:1,n:'CB-6',s:'Closed'},
+  {x:3,z:1,n:'CB-7 (Feeder-3)',s:'TRIP'},{x:5,z:1,n:'CB-8',s:'Closed'},
+  {x:7,z:-1,n:'CB-9',s:'Closed'},{x:9,z:-1,n:'CB-10',s:'Closed'},
+  {x:-5,z:-4,n:'CB-11',s:'Closed'},{x:6,z:4,n:'CB-12',s:'Closed'},
+];
+cbData.forEach(({x,z,n,s}) => {
+  const isFault = s==='TRIP';
+  const c = isFault ? 0xff3b3b : 0xf0f0f0;
+  const m = mesh(cyl(0.28,0.28,2.2,12), mat(c,0.4,0.6), x, 1.1, z, n, {
+    status:s, voltage:'400 kV', current: isFault?'0 A (tripped)':'280 A',
+    temp:'—', health: isFault?'24%':'95%', type:'Circuit Breaker'
+  });
+  // base disc
+  const base = new THREE.Mesh(cyl(0.45,0.45,0.18,12), mat(0x777777,0.5,0.4));
+  base.position.set(x, 0.09, z);
+  scene.add(base);
+  // top cap
+  const cap = new THREE.Mesh(cyl(0.3,0.3,0.15), mat(isFault?0xff0000:0x444444,0.4,0.5));
+  cap.position.set(x, 2.3, z);
+  scene.add(cap);
+  // fault ring animation handled in animate()
+  if(isFault) m.userData.isFault = true;
+});
+
+// ── Busbars ──
+const bus1 = mesh(box(30,0.18,0.18), mat(0x88bbff,0.3,0.7), 0, 3.8, -2, '400kV Bus A', {status:'Normal',voltage:'399.8 kV',current:'N/A',temp:'—',health:'96%',type:'Busbar'});
+const bus2 = mesh(box(30,0.18,0.18), mat(0x88bbff,0.3,0.7), 0, 3.8, 2, '400kV Bus B', {status:'Normal',voltage:'399.5 kV',current:'N/A',temp:'—',health:'94%',type:'Busbar'});
+const bus3 = mesh(box(24,0.15,0.15), mat(0x88ffaa,0.3,0.6), -3, 2.8, 9, '220kV Bus C', {status:'Normal',voltage:'219.4 kV',current:'N/A',temp:'—',health:'88%',type:'Busbar'});
+const bus4 = mesh(box(20,0.15,0.15), mat(0x88ffaa,0.3,0.6), 5, 2.8, 9, '220kV Bus D', {status:'Normal',voltage:'218.9 kV',current:'N/A',temp:'—',health:'87%',type:'Busbar'});
+
+// ── Insulators (stacks) ──
+function insStack(x,z,h=3.5){
+  for(let i=0;i<4;i++){
+    const ins = new THREE.Mesh(cyl(0.1,0.12,0.3,8), mat(0xddddbb,0.2));
+    ins.position.set(x, h-i*0.35, z);
+    scene.add(ins);
+    const disc = new THREE.Mesh(cyl(0.22,0.22,0.06,8), mat(0xccccaa,0.2));
+    disc.position.set(x, h-i*0.35-0.15, z);
+    scene.add(disc);
+  }
+}
+[[-3,-2],[0,-2],[3,-2],[-3,2],[0,2],[3,2],[7,-2],[9,-2],[7,2]].forEach(([x,z])=>insStack(x,z));
+// 220kV insulators shorter
+[[-6,9],[-3,9],[0,9],[3,9],[6,9]].forEach(([x,z])=>insStack(x,z,2.5));
+
+// ── Shunt Reactor ──
+mesh(cyl(0.9,0.9,2,16), mat(0xe07a00,0.5,0.2), 9, 1, -7, 'SR-1 Shunt Reactor', {status:'Warning',voltage:'400 kV',current:'120 A',temp:'62°C',health:'67%',type:'Shunt Reactor'});
+// top dome
+const srDome = new THREE.Mesh(new THREE.SphereGeometry(0.9,16,8,0,Math.PI*2,0,Math.PI/2), mat(0xd06000,0.5,0.2));
+srDome.position.set(9, 2, -7);
+scene.add(srDome);
+
+// ── Transmission Towers ──
+function tower(x, z) {
+  const tmat = mat(0x888888, 0.7, 0.5);
+  const h = 10;
+  // 4 legs tapering
+  [[-0.8,0.8],[-0.8,-0.8],[0.8,0.8],[0.8,-0.8]].forEach(([dx,dz], i) => {
+    const leg = new THREE.Mesh(box(0.18,h,0.18), tmat);
+    leg.position.set(x+dx*(1-i*0.05), h/2, z+dz*(1-i*0.05));
+    scene.add(leg);
+  });
+  // horizontal braces
+  for(let level=2;level<h;level+=2){
+    const brace = new THREE.Mesh(box(2.2,0.12,0.12), tmat);
+    brace.position.set(x, level, z);
+    scene.add(brace);
+    const brace2 = new THREE.Mesh(box(0.12,0.12,2.2), tmat);
+    brace2.position.set(x, level, z);
+    scene.add(brace2);
+  }
+  // top cross arm
+  const arm1 = new THREE.Mesh(box(5,0.15,0.15), tmat);
+  arm1.position.set(x, h, z);
+  scene.add(arm1);
+  const arm2 = new THREE.Mesh(box(0.15,0.15,4), tmat);
+  arm2.position.set(x, h-1, z);
+  scene.add(arm2);
+  // tip
+  const tip = new THREE.Mesh(cyl(0.06,0.12,1.2), tmat);
+  tip.position.set(x, h+0.6, z);
+  scene.add(tip);
+}
+[[-18,-18],[-18,18],[18,-18],[18,18],[-18,0],[18,0],[0,-18],[0,18]].forEach(([x,z])=>tower(x,z));
+
+// ── Power Lines ──
+function powerLine(p1,p2,color=0xcccccc){
+  const dir = new THREE.Vector3().subVectors(p2,p1);
+  const len = dir.length();
+  const m = new THREE.Mesh(cyl(0.05,0.05,len,4), new THREE.MeshLambertMaterial({color}));
+  const mid = p1.clone().add(p2).multiplyScalar(0.5);
+  m.position.copy(mid);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.normalize());
+  scene.add(m);
+}
+const towers = [[-18,-18],[-18,18],[18,-18],[18,18],[-18,0],[18,0],[0,-18],[0,18]];
+towers.forEach(([tx,tz])=>{
+  powerLine(new THREE.Vector3(tx,10,tz), new THREE.Vector3(0,3.8,-2));
+  powerLine(new THREE.Vector3(tx,10,tz), new THREE.Vector3(0,3.8,2), 0xbbbbbb);
+});
+// drop to busbars
+[[-15,10,0],[15,10,0],[0,10,-15],[0,10,15]].forEach(([x,y,z])=>{
+  powerLine(new THREE.Vector3(x,y,z), new THREE.Vector3(x<0?-7:7,3.5,z<0?-2:2));
+});
+
+// ── Control Building ──
+const ctrlBld = new THREE.Mesh(box(7,3,5), mat(0x8fa080,0.8));
+ctrlBld.position.set(-14,1.5,10);
+ctrlBld.castShadow=true;
+scene.add(ctrlBld);
+const ctrlRoof = new THREE.Mesh(box(7.4,0.3,5.4), mat(0x6a8060,0.9));
+ctrlRoof.position.set(-14,3.15,10);
+scene.add(ctrlRoof);
+// windows
+[[0.5,1.5,0],[2,1.5,0],[-1,1.5,0]].forEach(([dx,dy])=>{
+  const win = new THREE.Mesh(box(0.8,0.8,0.05), mat(0x88aacc,0.1,0.8));
+  win.position.set(-14+dx,dy,12.55);
+  scene.add(win);
+});
+// door
+const door = new THREE.Mesh(box(0.9,1.8,0.05), mat(0x885533,0.8));
+door.position.set(-14,0.9,12.55);
+scene.add(door);
+
+// ── Secondary building ──
+const bld2 = new THREE.Mesh(box(4,2.5,4), mat(0x909a80,0.8));
+bld2.position.set(14,1.25,-12);
+bld2.castShadow=true;
+scene.add(bld2);
+const bld2Roof = new THREE.Mesh(box(4.3,0.25,4.3), mat(0x6a7060,0.9));
+bld2Roof.position.set(14,2.63,-12);
+scene.add(bld2Roof);
+
+// ── Trees ──
+function tree(x,z){
+  const trunk = new THREE.Mesh(cyl(0.12,0.18,1,6), mat(0x5a3a1a,0.9));
+  trunk.position.set(x,0.5,z); scene.add(trunk);
+  const can = new THREE.Mesh(new THREE.ConeGeometry(0.75,1.8,8), mat(0x2a6020,0.9));
+  can.position.set(x,2,z); scene.add(can);
+  const can2 = new THREE.Mesh(new THREE.ConeGeometry(0.55,1.4,8), mat(0x348028,0.9));
+  can2.position.set(x,3,z); scene.add(can2);
+}
+[[-20,-6],[-20,6],[-20,14],[20,-6],[20,6],[20,14],[6,20],[-6,20],[6,-20],[-6,-20],[-12,20],[12,20],[-20,-12],[20,-12]].forEach(([x,z])=>tree(x,z));
+
+// ── Perimeter fence posts ──
+for(let i=-18;i<=18;i+=4){
+  [[-20,i],[20,i],[i,-20],[i,20]].forEach(([x,z])=>{
+    const post = new THREE.Mesh(cyl(0.08,0.08,2.2), mat(0x999999,0.7,0.3));
+    post.position.set(x,1.1,z);
+    scene.add(post);
+  });
+}
+
+// ── Point lights for atmosphere ──
+const ptLight1 = new THREE.PointLight(0xffaa44, 1.5, 20);
+ptLight1.position.set(-14, 4, 10);
+scene.add(ptLight1);
+const ptLight2 = new THREE.PointLight(0xff3333, 2, 8);
+ptLight2.position.set(3, 3, 1);
+scene.add(ptLight2);
+
+// ── Fault glow ring ──
+const ringGeo = new THREE.RingGeometry(0.4,0.7,24);
+const ringMat = new THREE.MeshBasicMaterial({color:0xff3333, side:THREE.DoubleSide, transparent:true, opacity:0.7});
+const faultRing = new THREE.Mesh(ringGeo, ringMat);
+faultRing.rotation.x = -Math.PI/2;
+faultRing.position.set(3, 0.05, 1);
+scene.add(faultRing);
+
+// ══════════ ORBIT CONTROL ══════════
+let isDrag = false, lastM = {x:0,y:0};
+function updateCam(){
+  camera.position.x = sph.r * Math.sin(sph.phi) * Math.sin(sph.theta);
+  camera.position.y = sph.r * Math.cos(sph.phi);
+  camera.position.z = sph.r * Math.sin(sph.phi) * Math.cos(sph.theta);
+  camera.lookAt(0, 2, 0);
+  document.getElementById('camInfo').textContent =
+    `θ: ${Math.round(sph.theta*180/Math.PI)}° φ: ${Math.round(sph.phi*180/Math.PI)}°`;
+}
+updateCam();
+canvas3d.addEventListener('mousedown', e=>{isDrag=true;lastM={x:e.clientX,y:e.clientY};});
+window.addEventListener('mouseup', ()=>isDrag=false);
+window.addEventListener('mousemove', e=>{
+  if(!isDrag)return;
+  sph.theta -= (e.clientX-lastM.x)*0.007;
+  sph.phi = Math.max(0.25, Math.min(1.45, sph.phi+(e.clientY-lastM.y)*0.006));
+  lastM={x:e.clientX,y:e.clientY};
+  updateCam();
+});
+canvas3d.addEventListener('wheel', e=>{
+  sph.r = Math.max(14, Math.min(90, sph.r+e.deltaY*0.04));
+  updateCam(); e.preventDefault();
+},{passive:false});
+// Touch support
+let lastTouch = null;
+canvas3d.addEventListener('touchstart', e=>{if(e.touches.length===1)lastTouch={x:e.touches[0].clientX,y:e.touches[0].clientY};});
+canvas3d.addEventListener('touchmove', e=>{
+  if(e.touches.length===1&&lastTouch){
+    sph.theta -= (e.touches[0].clientX-lastTouch.x)*0.007;
+    sph.phi = Math.max(0.25,Math.min(1.45,sph.phi+(e.touches[0].clientY-lastTouch.y)*0.006));
+    lastTouch={x:e.touches[0].clientX,y:e.touches[0].clientY};
+    updateCam();
+  }
+  e.preventDefault();
+},{passive:false});
+
+function resetCam(){sph={theta:Math.PI/4,phi:1.1,r:48};updateCam();}
+function camZoom(d){sph.r=Math.max(14,Math.min(90,sph.r+d));updateCam();}
+function toggleWire(){
+  wireframeMode=!wireframeMode;
+  allMeshes.forEach(m=>{if(m.material&&m.material.wireframe!==undefined)m.material.wireframe=wireframeMode;});
+  document.getElementById('wfBtn').style.background=wireframeMode?'rgba(255,255,255,0.35)':'rgba(255,255,255,0.12)';
+}
+
+// ══════════ RAYCASTER ══════════
+const raycaster = new THREE.Raycaster();
+const mouse2 = new THREE.Vector2();
+const hoverTip = document.getElementById('hoverTip');
+
+canvas3d.addEventListener('mousemove', e=>{
+  const r = canvas3d.getBoundingClientRect();
+  mouse2.x = ((e.clientX-r.left)/r.width)*2-1;
+  mouse2.y = -((e.clientY-r.top)/r.height)*2+1;
+  raycaster.setFromCamera(mouse2, camera);
+  const hits = raycaster.intersectObjects(clickables);
+  if(hits.length>0){
+    hoverTip.style.display='block';
+    hoverTip.style.left=(e.clientX-r.left+12)+'px';
+    hoverTip.style.top=(e.clientY-r.top-30)+'px';
+    hoverTip.textContent=hits[0].object.userData.name;
+    canvas3d.style.cursor='pointer';
+  }else{
+    hoverTip.style.display='none';
+    canvas3d.style.cursor='default';
+  }
+});
+canvas3d.addEventListener('mouseleave',()=>{hoverTip.style.display='none';});
+
+canvas3d.addEventListener('click', e=>{
+  const r=canvas3d.getBoundingClientRect();
+  mouse2.x=((e.clientX-r.left)/r.width)*2-1;
+  mouse2.y=-((e.clientY-r.top)/r.height)*2+1;
+  raycaster.setFromCamera(mouse2,camera);
+  const hits=raycaster.intersectObjects(clickables);
+  if(hits.length>0) showSelected(hits[0].object.userData);
+});
+
+function showSelected({name,data}){
+  document.getElementById('selEmpty').style.display='none';
+  document.getElementById('selTag').textContent=data.type;
+  const card=document.getElementById('selCard');
+  card.classList.add('on');
+  document.getElementById('selName').textContent=name;
+  document.getElementById('selType').textContent=data.type;
+  const badge=document.getElementById('selBadge');
+  badge.textContent=data.status;
+  badge.className='badge '+(data.status==='Normal'||data.status==='Closed'?'ok':data.status==='Warning'?'warn':'fault');
+  const rows=[['Voltage',data.voltage],['Current',data.current],['Temperature',data.temp],['Health Index',data.health]];
+  const cls=data.status==='Normal'||data.status==='Closed'?'ok':data.status==='Warning'?'warn':'fault';
+  document.getElementById('selRows').innerHTML=rows.map(([k,v])=>
+    `<div class="sc-row"><span class="sc-k">${k}</span><span class="sc-v ${cls}">${v}</span></div>`
+  ).join('');
+}
+
+// ══════════ RESIZE ══════════
+function resizeRenderer(){
+  const w=wrap.clientWidth, h=wrap.clientHeight;
+  renderer.setSize(w,h,false);
+  camera.aspect=w/h;
+  camera.updateProjectionMatrix();
+}
+resizeRenderer();
+new ResizeObserver(resizeRenderer).observe(wrap);
+
+// ══════════ ANIMATE ══════════
+let t=0;
+function animate(){
+  requestAnimationFrame(animate);
+  t+=0.04;
+  // fault ring pulse
+  faultRing.scale.set(1+0.3*Math.sin(t*3),1,1+0.3*Math.sin(t*3));
+  faultRing.material.opacity=0.4+0.4*Math.sin(t*3);
+  // CB7 pulse
+  clickables.filter(c=>c.userData.isFault).forEach(m=>{
+    const s=1+0.08*Math.sin(t*4);
+    m.scale.set(s,1,s);
+  });
+  // busbar glow via point lights
+  ptLight2.intensity=1.5+1.5*Math.sin(t*3);
+  renderer.render(scene,camera);
+}
+animate();
+
+// ══════════════════════════════════════════════════════
+// CHARTS
+// ══════════════════════════════════════════════════════
+const hours = Array.from({length:24},(_,i)=>i+':00');
+
+// Performance chart (twin page)
+const perfCtx = document.getElementById('perfChart').getContext('2d');
+new Chart(perfCtx,{
+  type:'line',
+  data:{
+    labels:hours,
+    datasets:[
+      {data:[99,99.2,99,98.8,99,99.3,99.5,99.8,99.9,99.95,100,100,99.95,99.9,99.8,99.9,100,100.1,100,99.9,99.8,99.5,99.2,99],borderColor:'#2d6a4f',borderWidth:1.5,pointRadius:0,tension:0.4,fill:false},
+      {data:[42,38,36,34,33,35,48,62,75,82,86,88,87,84,83,85,90,94,92,88,82,75,62,48].map(v=>v/100),borderColor:'#c47a00',borderWidth:1.5,pointRadius:0,tension:0.4,fill:false},
+      {data:[42,38,36,34,33,35,48,62,75,82,86,88,87,84,83,85,90,94,92,88,82,75,62,48].map(v=>v/10),borderColor:'#1d4ed8',borderWidth:1.5,pointRadius:0,tension:0.4,fill:false},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#aaa',font:{size:9},maxTicksLimit:8},grid:{color:'rgba(0,0,0,0.04)'},border:{display:false}},y:{ticks:{color:'#aaa',font:{size:9},maxTicksLimit:5},grid:{color:'rgba(0,0,0,0.05)'},border:{display:false}}}}
+});
+
+// Radar chart (twin page)
+const radarCtx = document.getElementById('radarChart').getContext('2d');
+new Chart(radarCtx,{
+  type:'radar',
+  data:{
+    labels:['Efficiency','Reliability','Safety','Performance','Availability','Sustainability'],
+    datasets:[{data:[88,91,85,79,93,82],backgroundColor:'rgba(45,106,79,0.12)',borderColor:'#2d6a4f',borderWidth:1.5,pointBackgroundColor:'#2d6a4f',pointRadius:3}]
+  },
+  options:{responsive:false,plugins:{legend:{display:false}},scales:{r:{ticks:{display:false},grid:{color:'rgba(0,0,0,0.08)'},pointLabels:{font:{size:9,family:'DM Sans'},color:'#6b6860'},min:0,max:100,angleLines:{color:'rgba(0,0,0,0.07)'}}}}
+});
+
+// CB Table
+const cbRows = [
+  ['CB-1','400kV Bay 1','SF6','Closed','400 kV','280 A','—','97%'],
+  ['CB-2','400kV Bay 2','SF6','Closed','400 kV','275 A','—','96%'],
+  ['CB-3','400kV Bay 3','SF6','Closed','400 kV','282 A','—','95%'],
+  ['CB-4','400kV Bay 4','SF6','Closed','400 kV','268 A','—','94%'],
+  ['CB-5','400kV Bay 5','SF6','Closed','400 kV','271 A','—','96%'],
+  ['CB-6','400kV Bay 6','SF6','Closed','400 kV','265 A','—','93%'],
+  ['CB-7 (Feeder-3)','400kV Bay 7','SF6','TRIP','400 kV','0 A','14:32:07','24%'],
+  ['CB-8','400kV Bay 8','SF6','Closed','400 kV','279 A','—','91%'],
+  ['CB-9','220kV Bay 1','SF6','Closed','220 kV','380 A','—','88%'],
+  ['CB-10','220kV Bay 2','SF6','Closed','220 kV','375 A','—','90%'],
+  ['CB-11','220kV Tie','SF6','Closed','220 kV','210 A','—','92%'],
+  ['CB-12','220kV Bay 3','SF6','Closed','220 kV','390 A','—','89%'],
+];
+document.getElementById('cbTableBody').innerHTML = cbRows.map(r=>{
+  const isFault=r[3]==='TRIP';
+  const isOk=r[3]==='Closed';
+  const hi=parseInt(r[7]);
+  const hcls=hi>85?'ok':hi>60?'warn':'fault';
+  return `<tr>
+    <td style="font-family:var(--mono);font-weight:600;">${r[0]}</td>
+    <td>${r[1]}</td><td>${r[2]}</td>
+    <td><span class="badge ${isFault?'fault':'ok'}" style="margin:0;">${r[3]}</span></td>
+    <td style="font-family:var(--mono);">${r[4]}</td>
+    <td style="font-family:var(--mono);${isFault?'color:var(--red)':''}">${r[5]}</td>
+    <td style="font-family:var(--mono);color:${isFault?'var(--red)':'var(--text3)'};">${r[6]}</td>
+    <td><div style="display:flex;align-items:center;gap:6px;"><div style="width:50px;height:5px;background:#e4e1d9;border-radius:3px;overflow:hidden;"><div style="width:${r[7]};height:100%;background:${hi>85?'var(--green2)':hi>60?'var(--amber)':'var(--red)'};border-radius:3px;"></div></div><span style="font-family:var(--mono);font-size:11px;">${r[7]}</span></div></td>
+    <td><button onclick="" style="padding:3px 8px;border-radius:5px;border:1px solid var(--border);font-size:10px;cursor:pointer;background:#f7f5f0;">View</button></td>
+  </tr>`;
+}).join('');
+
+// Lazy chart inits
+let ovInit=false, pfInit=false, envInit=false, repInit=false;
+
+function initOverviewCharts(){
+  if(ovInit)return; ovInit=true;
+  const loadData=[420,380,360,340,330,350,480,620,750,820,860,880,870,842,830,850,900,940,920,880,820,750,620,480];
+  new Chart(document.getElementById('loadChart24').getContext('2d'),{type:'line',data:{labels:hours,datasets:[{data:loadData,borderColor:'#1d4ed8',backgroundColor:'rgba(29,78,216,0.07)',borderWidth:1.5,pointRadius:0,fill:true,tension:0.4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#aaa',font:{size:9},maxTicksLimit:8},grid:{color:'rgba(0,0,0,0.04)'},border:{display:false}},y:{ticks:{color:'#aaa',font:{size:9}},grid:{color:'rgba(0,0,0,0.05)'},border:{display:false}}}}});
+  new Chart(document.getElementById('radarOv').getContext('2d'),{type:'radar',data:{labels:['Efficiency','Reliability','Safety','Performance','Availability','Sustainability'],datasets:[{data:[88,91,85,79,93,82],backgroundColor:'rgba(45,106,79,0.12)',borderColor:'#2d6a4f',borderWidth:1.5,pointBackgroundColor:'#2d6a4f',pointRadius:3}]},options:{responsive:false,plugins:{legend:{display:false}},scales:{r:{ticks:{display:false},grid:{color:'rgba(0,0,0,0.08)'},pointLabels:{font:{size:9},color:'#6b6860'},min:0,max:100,angleLines:{color:'rgba(0,0,0,0.07)'}}}}});
+  new Chart(document.getElementById('genChart').getContext('2d'),{type:'doughnut',data:{labels:['Thermal','Hydro','Solar','Wind'],datasets:[{data:[55,25,12,8],backgroundColor:['#1d4ed8','#2d6a4f','#f59e0b','#06b6d4'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:8,boxWidth:10}}}}});
+  const vt=hours.map(()=>399+Math.random()*1.8-0.4);
+  new Chart(document.getElementById('voltChart').getContext('2d'),{type:'line',data:{labels:hours,datasets:[{data:vt,borderColor:'#2d6a4f',borderWidth:1.5,pointRadius:0,tension:0.4,fill:false},{data:hours.map(()=>401),borderColor:'rgba(192,57,43,0.4)',borderWidth:1,pointRadius:0,borderDash:[4,4]},{data:hours.map(()=>397),borderColor:'rgba(192,57,43,0.4)',borderWidth:1,pointRadius:0,borderDash:[4,4]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#aaa',font:{size:9},maxTicksLimit:6},grid:{display:false},border:{display:false}},y:{ticks:{color:'#aaa',font:{size:9}},grid:{color:'rgba(0,0,0,0.05)'},border:{display:false}}}}});
+  const rt=hours.map((_,i)=>180+Math.sin(i/3)*30+Math.random()*10);
+  new Chart(document.getElementById('reactChart').getContext('2d'),{type:'bar',data:{labels:hours,datasets:[{data:rt,backgroundColor:'rgba(196,122,0,0.5)',borderColor:'#c47a00',borderWidth:1,borderRadius:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#aaa',font:{size:9},maxTicksLimit:6},grid:{display:false},border:{display:false}},y:{ticks:{color:'#aaa',font:{size:9}},grid:{color:'rgba(0,0,0,0.05)'},border:{display:false}}}}});
+}
+
+function initPFCharts(){
+  if(pfInit)return; pfInit=true;
+  new Chart(document.getElementById('pfBar').getContext('2d'),{type:'bar',data:{labels:['400kV Bus A','400kV Bus B','ICT-1','ICT-2','220kV Bus C','220kV Bus D','FDR-1','FDR-2','FDR-4'],datasets:[{label:'MW',data:[842,780,487,385,390,350,120,145,125],backgroundColor:'rgba(29,78,216,0.6)',borderColor:'#1d4ed8',borderWidth:1,borderRadius:3},{label:'MVAR',data:[214,190,130,100,95,80,32,42,38],backgroundColor:'rgba(45,106,79,0.5)',borderColor:'#2d6a4f',borderWidth:1,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:{size:10},padding:8,boxWidth:10}}},scales:{x:{ticks:{color:'#aaa',font:{size:9}},grid:{display:false},border:{display:false}},y:{ticks:{color:'#aaa',font:{size:9}},grid:{color:'rgba(0,0,0,0.05)'},border:{display:false}}}}});
+  new Chart(document.getElementById('vpChart').getContext('2d'),{type:'bar',data:{labels:['Bus A','Bus B','Bus C','Bus D'],datasets:[{data:[399.8,399.5,219.4,218.9],backgroundColor:['#1d4ed8','#2d6a4f','#2d6a4f','#2d6a4f'],borderRadius:4}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#aaa',font:{size:9}},grid:{color:'rgba(0,0,0,0.05)'},border:{display:false}},y:{ticks:{color:'#aaa',font:{size:9}},grid:{display:false},border:{display:false}}}}});
+  new Chart(document.getElementById('clChart').getContext('2d'),{type:'bar',data:{labels:['ICT-1','ICT-2','MT-1','SR-1','FDR-1','FDR-2'],datasets:[{data:[77,61,54,60,40,48],backgroundColor:d=>d.raw>70?'rgba(192,57,43,0.6)':d.raw>55?'rgba(196,122,0,0.6)':'rgba(45,106,79,0.6)',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#aaa',font:{size:9}},grid:{display:false},border:{display:false}},y:{ticks:{color:'#aaa',font:{size:9},callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.05)'},border:{display:false},max:100}}}});
+  new Chart(document.getElementById('lossChart').getContext('2d'),{type:'doughnut',data:{labels:['Copper Loss','Iron Loss','Other'],datasets:[{data:[8.2,3.1,1.4],backgroundColor:['#1d4ed8','#c47a00','#2d6a4f'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:6,boxWidth:10}}}}});
+}
+
+function initEnvCharts(){
+  if(envInit)return; envInit=true;
+  const temps=hours.map((_,i)=>28+10*Math.sin((i-6)*Math.PI/12)+Math.random()*1.5);
+  new Chart(document.getElementById('tempChart').getContext('2d'),{type:'line',data:{labels:hours,datasets:[{data:temps,borderColor:'#0ea5e9',backgroundColor:'rgba(14,165,233,0.08)',borderWidth:1.5,pointRadius:0,fill:true,tension:0.4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#aaa',font:{size:9},maxTicksLimit:8},grid:{color:'rgba(0,0,0,0.04)'},border:{display:false}},y:{ticks:{color:'#aaa',font:{size:9},callback:v=>v+'°C'},grid:{color:'rgba(0,0,0,0.05)'},border:{display:false}}}}});
+}
+
+function initRepChart(){
+  if(repInit)return; repInit=true;
+  const months=['Oct','Nov','Dec','Jan','Feb','Mar'];
+  new Chart(document.getElementById('repChart').getContext('2d'),{type:'line',data:{labels:months,datasets:[{label:'Uptime %',data:[99.92,99.95,99.88,99.97,99.94,99.97],borderColor:'#2d6a4f',borderWidth:2,pointRadius:4,tension:0.3,fill:false},{label:'Load MW (avg)',data:[820,835,870,850,830,842],borderColor:'#1d4ed8',borderWidth:2,pointRadius:4,tension:0.3,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:{size:10},padding:10,boxWidth:10}}},scales:{x:{ticks:{color:'#aaa',font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'},border:{display:false}},y:{ticks:{color:'#aaa',font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'},border:{display:false}}}}});
+}
+
+// ══════════ TABS ══════════
+function setTab(el, id){
+  document.querySelectorAll('.tbtn').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tpanel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tpanel-'+id).classList.add('active');
+}
+
+// ══════════ CLOCK ══════════
+function updateClock(){
+  document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-IN',{hour12:false});
+}
+setInterval(updateClock,1000);
+updateClock();
+
+// ══════════ BACKEND API CONFIG ══════════
+const API_BASE = 'http://127.0.0.1:8000';
+
+// ── Helper: safe set text ──
+function setText(id, val){ const el=document.getElementById(id); if(el) el.textContent=val; }
+
+// ══════════ LIVE TELEMETRY (every 2s) ══════════
+async function getPrediction(voltage, frequency, temperature, load) {
+  try {
+    const res = await fetch(
+      `http://127.0.0.1:8000/predict?voltage=${voltage}&frequency=${frequency}&temperature=${temperature}&load=${load}`
+    );
+    const data = await res.json();
+    return data.status;
+  } catch (e) {
+    console.warn("AI API error");
+    return "Unknown";
+  }
+}
+async function fetchTelemetry(){
+  try {
+    const res = await fetch(`${API_BASE}/api/telemetry`);
+    const d = await res.json();
+    // 🔥 AI Prediction
+    const aiStatus = await getPrediction(400, 50, 60, 500);
+    // const aiStatus = await getPrediction(400, 50, 75, 800);
+    // const aiStatus = await getPrediction(400, 50, 90, 950);
+// const aiStatus = await getPrediction(
+//   d.voltage_400kv,
+//   d.frequency_hz,
+//   d.temp_ict1_c,
+//   d.load_mw
+// );
+
+    // Show AI result
+    setText('ai-status', aiStatus);
+
+    setText('lag',    d.sync_lag_ms + 'ms');
+    // Twin page
+    setText('mm1',   d.voltage_400kv + ' kV');
+    setText('mm2',   d.load_mw + ' MW');
+    setText('mm3',   d.temp_ict1_c + '°C');
+    setText('dv400', d.voltage_400kv + ' kV');
+    setText('dv220', d.voltage_220kv + ' kV');
+    setText('dfreq', d.frequency_hz + ' Hz');
+    setText('dload', d.load_mw + ' MW');
+    setText('dtemp', d.temp_ict1_c + '°C');
+    // SCADA page
+    setText('sc1', d.voltage_400kv + ' kV');
+    setText('sc2', d.voltage_220kv + ' kV');
+    setText('sc3', d.scada_current_a + ' A');
+    setText('sc4', d.frequency_hz + ' Hz');
+    setText('sc5', d.load_mw + ' MW');
+    // Overview
+    setText('ov-load', d.load_mw);
+  } catch(e){
+    console.warn('Telemetry API unreachable, using fallback simulation.');
+    // Fallback if backend is offline
+    const v=(399.8+(Math.random()-.5)*0.5).toFixed(1);
+    const t=(68+(Math.random()-.5)*1.5).toFixed(1);
+    const l=Math.round(842+(Math.random()-.5)*20);
+    const f=(50.02+(Math.random()-.5)*0.04).toFixed(2);
+    const lag=Math.round(12+(Math.random()-.5)*5);
+    setText('lag', lag+'ms');
+    setText('mm1', v+' kV'); setText('mm2', l+' MW'); setText('mm3', t+'°C');
+    setText('dv400', v+' kV'); setText('dv220', (219.4+(Math.random()-.5)*0.5).toFixed(1)+' kV');
+    setText('dfreq', f+' Hz'); setText('dload', l+' MW'); setText('dtemp', t+'°C');
+    setText('sc1', v+' kV'); setText('sc4', f+' Hz'); setText('sc5', l+' MW');
+    setText('ov-load', l);
+  }
+}
+fetchTelemetry();
+setInterval(fetchTelemetry, 2000);
+
+// ══════════ EQUIPMENT HEALTH (every 10s) ══════════
+async function fetchEquipmentHealth(){
+  try {
+    const res = await fetch(`${API_BASE}/api/equipment-health`);
+    const d = await res.json();
+    const grid = document.querySelector('.health-grid');
+    if(!grid) return;
+    grid.innerHTML = d.equipment.map(eq=>{
+      const cls = eq.status==='ok'?'g':eq.status==='warn'?'a':'r';
+      return `<div class="hi-card">
+        <div class="hi-name">${eq.name}</div>
+        <div class="hi-score ${cls}">${eq.health}</div>
+        <div class="hi-bar"><div class="hi-fill ${cls}" style="width:${eq.health}%"></div></div>
+      </div>`;
+    }).join('');
+  } catch(e){ console.warn('Equipment health API unreachable.'); }
+}
+fetchEquipmentHealth();
+setInterval(fetchEquipmentHealth, 10000);
+
+// ══════════ ALARMS (every 5s) ══════════
+async function fetchAlarms(){
+  try {
+    const res = await fetch(`${API_BASE}/api/alarms`);
+    const d = await res.json();
+    const container = document.querySelector('.rp-sec .al-item')?.parentElement;
+    if(!container) return;
+    const dotMap = {critical:'r', warning:'a', info:'b'};
+    container.innerHTML = d.alarms.map(a=>`
+      <div class="al-item">
+        <div class="al-dot ${dotMap[a.severity]||'b'}"></div>
+        <div>
+          <div class="al-msg">${a.message}</div>
+          <div class="al-time">${a.time} · ${a.severity.toUpperCase()}</div>
+        </div>
+      </div>`).join('');
+  } catch(e){ console.warn('Alarms API unreachable.'); }
+}
+fetchAlarms();
+setInterval(fetchAlarms, 5000);
+
+</script>
+</body>
+</html>
